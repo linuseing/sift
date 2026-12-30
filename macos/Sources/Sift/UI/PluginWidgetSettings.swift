@@ -2,17 +2,16 @@ import SwiftUI
 
 /// Lets the user choose which widgets the search shows.
 struct PluginWidgetSettings: View {
-    let widgets: [PluginCommand]
-    @State private var shown = PluginWidgetSetting.shown
+    let library: PluginLibrary
 
     var body: some View {
         Section {
-            ForEach(widgets, id: \.id) { widget in
+            ForEach(library.widgets, id: \.id) { widget in
                 Toggle(isOn: isShown(widget)) {
                     Text(verbatim: widget.name)
                     Text(verbatim: widget.pluginName)
                 }
-                .disabled(isFull && !shown.contains(widget.id))
+                .disabled(isFull && !library.shownWidgets.contains(widget.id))
             }
         } header: {
             Text("Widgets")
@@ -22,13 +21,12 @@ struct PluginWidgetSettings: View {
 
     /// Doesn't count those of plugins that are gone.
     private var isFull: Bool {
-        widgets.filter { shown.contains($0.id) }.count >= PluginWidgetSetting.maxCount
+        library.widgets.filter { library.shownWidgets.contains($0.id) }.count >= PluginWidgetSetting.maxCount
     }
 
     private func isShown(_ widget: PluginCommand) -> Binding<Bool> {
-        Binding { shown.contains(widget.id) } set: { isOn in
-            if isOn { shown.insert(widget.id) } else { shown.remove(widget.id) }
-            PluginWidgetSetting.shown = shown
+        Binding { library.shownWidgets.contains(widget.id) } set: { isOn in
+            if isOn { library.shownWidgets.insert(widget.id) } else { library.shownWidgets.remove(widget.id) }
         }
     }
 }

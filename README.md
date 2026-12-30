@@ -145,7 +145,7 @@ You can also choose the model, or turn Quick AI off.
 
 ### Git repositories
 
-Files and folders in a Git repository show its name, the worktree if they are in one, and where they are inside it. Sift reads this from the `.git` folder and never runs Git.
+Files and folders in a Git repository show its name, the worktree if they are in one, and where they are inside it. If two have the same name, such as two clones, you see the full path instead. Sift reads this from the `.git` folder and never runs Git.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/git-dark.png">
