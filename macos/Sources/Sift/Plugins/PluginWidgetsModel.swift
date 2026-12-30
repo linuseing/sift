@@ -145,7 +145,7 @@ final class PluginWidgetsModel {
 
     /// Keeps those that are still there, with what they showed last.
     private func update() {
-        let turnedOn = PluginWidgetSetting.shown
+        let turnedOn = library.shownWidgets
         let commands = library.widgets.filter { turnedOn.contains($0.id) }.prefix(PluginWidgetSetting.maxCount)
         guard widgets.map(\.command) != Array(commands) else { return }
         widgets = commands.map { command in

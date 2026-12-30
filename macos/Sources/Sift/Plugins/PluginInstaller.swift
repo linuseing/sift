@@ -74,6 +74,8 @@ final class PluginInstaller {
     func accept() {
         guard let proposal, activity == nil else { return }
         self.proposal = nil
+        // Left from a plugin that was removed in the Finder.
+        if case .installation = proposal.kind { library.turnOffWidgets(of: proposal.pluginID) }
         start(.applying) { process in
             try Self.apply(proposal, with: process)
         } onFinish: { [weak self] result in
@@ -98,6 +100,7 @@ final class PluginInstaller {
         guard activity == nil else { return }
         do {
             try FileManager.default.trashItem(at: plugin.folder, resultingItemURL: nil)
+            library.turnOffWidgets(of: plugin.id)
             updates[plugin.id] = nil
             problems[plugin.id] = nil
             let data = try PluginEnvironment.dataFolder(of: plugin.id)

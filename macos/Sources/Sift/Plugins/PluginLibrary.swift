@@ -9,6 +9,10 @@ final class PluginLibrary {
     private(set) var commands: [PluginCommand] = []
     private(set) var widgets: [PluginCommand] = []
     private(set) var plugins: [InstalledPlugin] = []
+    /// The ids of the widgets the user has turned on.
+    var shownWidgets = PluginWidgetSetting.shown {
+        didSet { PluginWidgetSetting.shown = shownWidgets }
+    }
 
     /// Reads the folder again. Finds nothing while plugins are off.
     func reload() {
@@ -26,6 +30,12 @@ final class PluginLibrary {
                 widgets += Self.makeCommands(manifest.widgets ?? [], kind: "widget", of: manifest, in: folder)
             }
         }
+    }
+
+    /// Otherwise a new plugin in a folder with the same name could run its
+    /// widgets without being asked.
+    func turnOffWidgets(of pluginID: String) {
+        shownWidgets = shownWidgets.filter { !$0.hasPrefix("widget:\(pluginID)/") }
     }
 
     static func createFolder() throws {
