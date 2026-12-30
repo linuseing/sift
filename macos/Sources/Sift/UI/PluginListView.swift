@@ -11,7 +11,7 @@ struct PluginListView: View {
         VStack(spacing: 0) {
             PanelSearchField(
                 onBack: onBack, prompt: model.list.placeholder ?? "Search", text: $model.query,
-                isSearching: model.isSearching
+                isLoading: model.isSearching
             )
             if model.items.isEmpty {
                 Text(emptyText)
