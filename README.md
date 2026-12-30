@@ -94,6 +94,7 @@ Press <kbd>⌥</kbd> <kbd>Space</kbd>, type, and hit <kbd>↩</kbd>.
 | <kbd>↑</kbd> <kbd>↓</kbd> | Move through the results |
 | <kbd>↩</kbd> | Open the result, or copy a calculation |
 | <kbd>⌘</kbd> <kbd>↩</kbd> | Show the app, file, or folder in Finder |
+| <kbd>⌘</kbd> <kbd>Y</kbd> | Preview the file, folder, or app with Quick Look; <kbd>↑</kbd> <kbd>↓</kbd> go to the next one |
 | <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>C</kbd> | Copy the path of the app, file, or folder |
 | <kbd>⌘</kbd> <kbd>K</kbd> | Show everything you can do with the result |
 | <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>F</kbd> | Make the result a favorite, or no longer one |
@@ -268,6 +269,7 @@ Found a bug or missing something? [Open an issue](https://github.com/vincenzoaur
 - [x] Sift's own file index
 - [x] Show in Finder
 - [x] Copy path
+- [x] Quick Look
 - [x] Typed paths like `~/Developer`
 - [x] Clipboard history
 - [x] Favorites and recent items

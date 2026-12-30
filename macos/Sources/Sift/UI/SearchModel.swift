@@ -22,6 +22,11 @@ final class SearchModel {
         didSet { onLayoutChanged() }
     }
 
+    /// Whether the selected result is shown in place of the list.
+    private(set) var isPreviewing = false {
+        didSet { if isPreviewing != oldValue { onLayoutChanged() } }
+    }
+
     @ObservationIgnored var onCommand: (LauncherCommand) -> Void = { _ in }
     @ObservationIgnored var onLayoutChanged: () -> Void = {}
     @ObservationIgnored private let engine: SiftEngine
@@ -50,6 +55,7 @@ final class SearchModel {
         favorites = Set(engine.favorites())
         engine.setOffersWebSearch(offers: WebSearch.isAvailable)  // The settings may have changed.
         selectedAction = nil
+        isPreviewing = false
         query = ""
         updateResults()
         selection = 0
@@ -64,12 +70,23 @@ final class SearchModel {
     /// For the selected result.
     var actions: [SearchAction] {
         guard let selectedResult, let id = selectedResult.id else { return [] }
-        let files: [SearchAction] = selectedResult.pathInFinder == nil ? [] : [.showInFinder, .copyPath]
+        let files: [SearchAction] = selectedResult.pathInFinder == nil ? [] : [.preview, .showInFinder, .copyPath]
         return [.open] + files + [favorites.contains(id) ? .removeFavorite : .addFavorite]
     }
 
     func toggleActions() {
         selectedAction = selectedAction == nil && !actions.isEmpty ? 0 : nil
+    }
+
+    /// Returns false if there is nothing to preview.
+    func togglePreview() -> Bool {
+        guard isPreviewing || selectedResult?.pathInFinder != nil else { return false }
+        isPreviewing.toggle()
+        return true
+    }
+
+    func closePreview() {
+        isPreviewing = false
     }
 
     func moveActionSelection(by offset: Int) {
@@ -177,6 +194,7 @@ final class SearchModel {
     }
 
     private func queryChanged() {
+        isPreviewing = false
         fileSearch.cancel()
         if let path = TypedPath.expand(query) {
             files = []
@@ -217,13 +235,17 @@ final class SearchModel {
         }
     }
 
-    /// Keeps a selection the user has moved, or opened the menu for, on the same item.
+    /// Keeps a selection the user has moved, opened the menu for, or is previewing,
+    /// on the same item.
     private func keepSelection(during update: () -> Void) {
-        let selected = selection > 0 || selectedAction != nil ? selectedResult : nil
+        let selected = selection > 0 || selectedAction != nil || isPreviewing ? selectedResult : nil
         update()
         let newSelection = selected.flatMap { results.firstIndex(of: $0) }
         selection = newSelection ?? 0
-        if newSelection == nil { selectedAction = nil }
+        if newSelection == nil {
+            selectedAction = nil
+            isPreviewing = false
+        }
     }
 
     private func setResults(_ newResults: [SearchResult], headers newHeaders: [Int: String]? = nil) {
