@@ -12,7 +12,7 @@ struct SearchView: View {
 
     /// Small before the user types, then always the same, so that it stays still.
     static func height(for model: SearchModel, widgets: PluginWidgetsModel, atMost maximum: CGFloat) -> CGFloat {
-        guard model.isStart, model.selectedAction == nil, widgets.overlay == nil else { return maximum }
+        guard model.isStart, model.selectedAction == nil, !model.isPreviewing, widgets.overlay == nil else { return maximum }
         let cards = widgets.shown.isEmpty ? 0 : PluginWidgetsView.height
         guard !model.results.isEmpty || cards > 0 else { return PanelSearchField.height }
         let rows = CGFloat(model.results.count) * ResultRow.height + CGFloat(model.headers.count) * GroupHeader.height
@@ -38,6 +38,8 @@ struct SearchView: View {
                     Text(model.isSearching ? "" : canAsk ? "No results. Press ⇥ to ask Claude." : "No results")
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if model.isPreviewing {
+                    preview
                 } else {
                     list
                 }
@@ -94,6 +96,19 @@ struct SearchView: View {
         }
     }
 
+    @ViewBuilder
+    private var preview: some View {
+        if let path = model.selectedResult?.pathInFinder {
+            FilePreview(path: path)
+                .clipShape(RoundedRectangle(cornerRadius: PanelLayout.rowCornerRadius))
+                .padding(.horizontal, PanelLayout.listInset)
+        } else {
+            Text("No preview")
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+    }
+
     private var list: some View {
         let lookalikes = model.results.lookalikeCheckouts
         return ScrollViewReader { proxy in
@@ -130,6 +145,8 @@ struct SearchView: View {
         PanelFooter {
             if let message = widgets.message {
                 PluginMessageView(message: message)
+            } else if model.isPreviewing, let selected = model.selectedResult {
+                Text("\(selected.title), \(model.selection + 1) of \(model.results.count)").truncationMode(.middle)
             } else {
                 Text(model.isIndexing ? "Reading your files. Until then, searching takes longer." : "Sift")
             }
@@ -150,7 +167,11 @@ struct SearchView: View {
 
     @ViewBuilder
     private var resultKeys: some View {
-        if canAsk { KeyHint(action: "Ask Claude", keys: "⇥") }
+        if model.isPreviewing {
+            KeyHint(action: "Back", keys: "esc")
+        } else if canAsk {
+            KeyHint(action: "Ask Claude", keys: "⇥")
+        }
         if let selected = model.selectedResult {
             if let id = selected.id {
                 KeyHint(

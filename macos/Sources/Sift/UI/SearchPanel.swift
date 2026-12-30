@@ -32,6 +32,7 @@ final class SearchPanel: FloatingPanel {
     override func hide() {
         super.hide()
         isShown = false
+        model.closePreview()  // A video would play on.
         // Typed text only goes when the search opens again.
         if widgets.state == .visible { widgets.change(to: .paused) }
         answers.expireLater()
@@ -54,6 +55,7 @@ final class SearchPanel: FloatingPanel {
         case kVK_UpArrow: moveSelection(by: -1)
         case kVK_Return, kVK_ANSI_KeypadEnter: perform(shortcutAction(for: event) ?? .open)
         case kVK_Tab: return completePath() || ask()
+        case kVK_Escape where model.isPreviewing: model.closePreview()
         case _ where event.isShortcut("k", .command): model.toggleActions()
         default:
             guard let action = shortcutAction(for: event) else { return super.handleKey(event) }
@@ -113,6 +115,7 @@ final class SearchPanel: FloatingPanel {
     private func shortcutAction(for event: NSEvent) -> SearchAction? {
         switch Int(event.keyCode) {
         case kVK_Return, kVK_ANSI_KeypadEnter: event.modifierFlags.contains(.command) ? .showInFinder : nil
+        case _ where event.isShortcut("y", .command): .preview
         case _ where event.isShortcut("c", [.command, .option]): .copyPath
         case _ where event.isShortcut("f", [.command, .shift]): .addFavorite
         default: nil
@@ -127,6 +130,7 @@ final class SearchPanel: FloatingPanel {
 
     private func ask() -> Bool {
         guard AnswerModel.canAsk(model.query) else { return false }
+        model.closePreview()
         answers.ask(model.query)
         return true
     }
@@ -180,6 +184,7 @@ final class SearchPanel: FloatingPanel {
         if model.selectedAction != nil { model.toggleActions() }
         switch action {
         case .open: if model.activateSelection() { hide() }
+        case .preview: if !model.togglePreview() { NSSound.beep() }
         case .showInFinder: if model.revealSelection() { hide() }
         case .copyPath: if model.copySelectionPath() { hide() }
         case .addFavorite, .removeFavorite: if !model.toggleFavorite() { NSSound.beep() }
@@ -187,7 +192,7 @@ final class SearchPanel: FloatingPanel {
     }
 
     private func fitToContent() {
-        if isShown { widgets.change(to: model.isStart && !answers.isOpen ? .visible : .hidden) }
+        if isShown { widgets.change(to: model.isStart && !answers.isOpen && !model.isPreviewing ? .visible : .hidden) }
         resize(toHeight: answers.isOpen
             ? Self.size.height
             : SearchView.height(for: model, widgets: widgets, atMost: Self.size.height))
