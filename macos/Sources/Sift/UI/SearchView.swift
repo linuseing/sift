@@ -95,7 +95,8 @@ struct SearchView: View {
     }
 
     private var list: some View {
-        ScrollViewReader { proxy in
+        let lookalikes = model.results.lookalikeCheckouts
+        return ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: 0) {
                     ForEach(Array(model.results.enumerated()), id: \.offset) { index, result in
@@ -107,7 +108,8 @@ struct SearchView: View {
                                 isSelected: index == model.selection && widgets.selected == nil,
                                 isFavorite: result.id.map(model.favorites.contains) ?? false,
                                 // Otherwise the title of its group says it.
-                                showsKind: model.headers.isEmpty || model.isStart
+                                showsKind: model.headers.isEmpty || model.isStart,
+                                showsFullPath: result.checkout.map { lookalikes.contains($0.root) } ?? false
                             )
                             .onTapGesture {
                                 model.selection = index
@@ -176,6 +178,8 @@ private struct ResultRow: View {
     let isSelected: Bool
     let isFavorite: Bool
     let showsKind: Bool
+    /// Because the tags don't tell where it is.
+    let showsFullPath: Bool
 
     var body: some View {
         HStack(spacing: 12) {
@@ -234,7 +238,7 @@ private struct ResultRow: View {
         case .command: command?.pluginName
         case .webSearch: query.trimmingCharacters(in: .whitespaces)
         case .folder(_, let path, let checkout), .file(_, let path, let checkout):
-            Self.location(of: path, in: checkout)
+            Self.location(of: path, in: showsFullPath ? nil : checkout)
         }
     }
 
@@ -270,6 +274,16 @@ private struct CheckoutTags: View {
         }
         .font(.system(size: 12, weight: .medium))
         .foregroundStyle(.secondary)
+    }
+}
+
+private extension [SearchResult] {
+    /// The roots of checkouts whose tags are the same as those of another one,
+    /// such as two clones in folders with the same name.
+    var lookalikeCheckouts: Set<String> {
+        let roots = Dictionary(grouping: compactMap(\.checkout)) { [$0.repository, $0.worktree] }
+            .values.map { Set($0.map(\.root)) }
+        return roots.filter { $0.count > 1 }.reduce(into: []) { $0.formUnion($1) }
     }
 }
 
